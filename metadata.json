@@ -1,0 +1,6 @@
+{
+  "name": "BillPay",
+  "description": "Offline-first billing, GST invoicing, UPI QR payments, and udhar ledger app for small Indian retail stores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

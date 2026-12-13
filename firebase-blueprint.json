@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "StoreProfile": {
+      "title": "StoreProfile",
+      "description": "Indian retail store configuration for GST invoicing, UPI QR generation, and multi-device invoice prefixing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeType": { "type": "string", "enum": ["KIRANA", "COSMETICS", "MEDICAL", "GENERAL"] },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "stateName": { "type": "string" },
+        "gstin": { "type": "string" },
+        "upiId": { "type": "string" },
+        "deviceCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "storeName", "storeType", "phone", "email", "address", "stateName", "gstin", "upiId", "deviceCode", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store product with GST-inclusive price stored in integer paise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "barcode": { "type": "string" },
+        "pricePaise": { "type": "integer" },
+        "gstRatePercent": { "type": "integer" },
+        "stockQty": { "type": "integer" },
+        "lowStockThreshold": { "type": "integer" },
+        "unit": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "barcode", "pricePaise", "gstRatePercent", "stockQty", "lowStockThreshold", "unit", "active", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer account with pending credit (udhar) balance in integer paise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "notes": { "type": "string" },
+        "udharBalancePaise": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "notes", "udharBalancePaise", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Completed GST invoice with split payments and integer paise totals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "subtotalPaise": { "type": "integer" },
+        "discountPaise": { "type": "integer" },
+        "taxablePaise": { "type": "integer" },
+        "cgstPaise": { "type": "integer" },
+        "sgstPaise": { "type": "integer" },
+        "totalTaxPaise": { "type": "integer" },
+        "grandTotalPaise": { "type": "integer" },
+        "cashPaise": { "type": "integer" },
+        "upiPaise": { "type": "integer" },
+        "cardPaise": { "type": "integer" },
+        "udharPaise": { "type": "integer" },
+        "cashTenderedPaise": { "type": "integer" },
+        "changeReturnedPaise": { "type": "integer" },
+        "paymentSummary": { "type": "string" },
+        "itemsSummaryJson": { "type": "string" },
+        "billedAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "invoiceNumber", "subtotalPaise", "discountPaise", "taxablePaise", "cgstPaise", "sgstPaise", "totalTaxPaise", "grandTotalPaise", "cashPaise", "upiPaise", "cardPaise", "udharPaise", "cashTenderedPaise", "changeReturnedPaise", "paymentSummary", "itemsSummaryJson", "billedAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "UdharEntry": {
+      "title": "UdharEntry",
+      "description": "Credit or partial repayment ledger transaction for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "billId": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["CREDIT", "REPAYMENT"] },
+        "amountPaise": { "type": "integer" },
+        "paymentMode": { "type": "string", "enum": ["UDHAR", "CASH", "UPI", "CARD"] },
+        "note": { "type": "string" },
+        "occurredAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerId", "entryType", "amountPaise", "paymentMode", "note", "occurredAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Store operating expense recorded in integer paise.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "amountPaise": { "type": "integer" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "BANK"] },
+        "note": { "type": "string" },
+        "occurredAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "amountPaise", "paymentMode", "note", "occurredAtEpochMs", "createdAt", "updatedAt"]
+    },
+    "StockPurchase": {
+      "title": "StockPurchase",
+      "description": "Inventory restock purchase log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantityAdded": { "type": "integer" },
+        "costPaise": { "type": "integer" },
+        "supplierName": { "type": "string" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "CREDIT"] },
+        "occurredAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "quantityAdded", "costPaise", "supplierName", "paymentMode", "occurredAtEpochMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/storeProfile/{profileId}": {
+      "schema": { "$ref": "#/entities/StoreProfile" },
+      "description": "Store settings and GST/UPI profile owned by authenticated store owner."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store product catalog synced from offline SQLite."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Store customers and udhar balances."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Completed invoices synced from offline SQLite."
+    },
+    "/users/{userId}/udharLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/UdharEntry" },
+      "description": "Customer credit and repayment ledger entries."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Store expense records."
+    },
+    "/users/{userId}/stockPurchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/StockPurchase" },
+      "description": "Stock purchase entries."
+    }
+  }
+}
