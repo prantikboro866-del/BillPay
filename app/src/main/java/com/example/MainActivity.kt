@@ -322,6 +322,7 @@ private fun AuthenticatedBillPayApp(
                         storeProfile = storeProfile,
                         metrics = metrics,
                         recentBills = bills,
+                        customers = customers,
                         language = language,
                         isSyncing = isSyncing,
                         lastSyncEpochMs = lastSyncEpochMs,

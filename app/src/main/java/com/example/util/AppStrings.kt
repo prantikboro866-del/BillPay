@@ -139,7 +139,13 @@ data class AppStrings(
     val upiLinkCopied: String,
     val openInUpiApp: String,
     val noUpiAppFound: String,
-    val acceptedAppsHint: String
+    val acceptedAppsHint: String,
+    val pendingUdharLedger: String,
+    val viewAll: String,
+    val noPendingUdhar: String,
+    val customersOwe: String,
+    val collect: String,
+    val quickActionsTitle: String
 )
 
 object BilingualStrings {
@@ -280,7 +286,13 @@ object BilingualStrings {
         upiLinkCopied = "UPI payment link copied",
         openInUpiApp = "Open UPI App",
         noUpiAppFound = "No UPI payment app found on this device",
-        acceptedAppsHint = "Works with GPay, PhonePe, Paytm, BHIM & all UPI apps"
+        acceptedAppsHint = "Works with GPay, PhonePe, Paytm, BHIM & all UPI apps",
+        pendingUdharLedger = "Pending Udhar Ledger",
+        viewAll = "View All",
+        noPendingUdhar = "All settled! No pending customer credit right now.",
+        customersOwe = "customers owe",
+        collect = "Collect",
+        quickActionsTitle = "Quick Actions"
     )
 
     val hindi = AppStrings(
@@ -420,7 +432,13 @@ object BilingualStrings {
         upiLinkCopied = "UPI पेमेंट लिंक कॉपी हो गया",
         openInUpiApp = "UPI ऐप खोलें",
         noUpiAppFound = "इस फ़ोन में कोई UPI ऐप नहीं मिला",
-        acceptedAppsHint = "GPay, PhonePe, Paytm, BHIM और सभी UPI ऐप पर मान्य"
+        acceptedAppsHint = "GPay, PhonePe, Paytm, BHIM और सभी UPI ऐप पर मान्य",
+        pendingUdharLedger = "बकाया उधार खाता",
+        viewAll = "सभी देखें",
+        noPendingUdhar = "सब चुकता! अभी कोई उधार बकाया नहीं है।",
+        customersOwe = "ग्राहकों पर बकाया",
+        collect = "वसूलें",
+        quickActionsTitle = "त्वरित कार्य"
     )
 
     fun of(language: AppLanguage): AppStrings = when (language) {

@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -253,32 +254,27 @@ fun AuthScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.img_billpay_preview),
+                        contentDescription = strings.appName,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(AmberBright),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "₹",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = IndigoPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                            .testTag("auth_brand_icon")
+                    )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = strings.appName,
                         style = MaterialTheme.typography.headlineLarge,
-                        color = androidx.compose.ui.graphics.Color.White
+                        color = Color.White
                     )
                 }
 
                 OutlinedButton(
                     onClick = onToggleLanguage,
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = androidx.compose.ui.graphics.Color.White
+                        contentColor = Color.White
                     ),
                     modifier = Modifier.testTag("auth_language_toggle")
                 ) {
@@ -296,14 +292,46 @@ fun AuthScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_store_hero),
-                        contentDescription = "Indian retail checkout counter illustration",
-                        contentScale = ContentScale.Crop,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp)
-                    )
+                            .height(210.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_store_hero),
+                            contentDescription = "Indian retail checkout counter illustration",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            IndigoPrimary.copy(alpha = 0.55f),
+                                            IndigoPrimary.copy(alpha = 0.78f)
+                                        )
+                                    )
+                                )
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            shadowElevation = 10.dp,
+                            color = Color.Transparent,
+                            modifier = Modifier
+                                .size(132.dp)
+                                .testTag("auth_app_preview_image")
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_billpay_preview),
+                                contentDescription = "BillPay App Preview",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
                     Column(
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
