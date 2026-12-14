@@ -344,7 +344,10 @@ fun UpiQrGeneratorScreen(
                                             vpa = cleanVpa,
                                             amountPaise = amountPaise,
                                             note = noteInput.trim(),
-                                            upiUri = upiUri
+                                            upiUri = upiUri,
+                                            onNoShareTarget = {
+                                                scope.launch { snackbarHostState.showSnackbar("No app available to share QR") }
+                                            }
                                         )
                                     },
                                     enabled = qrBitmap != null,
@@ -538,6 +541,7 @@ fun UpiQrGeneratorScreen(
                         )
                     }
                 }
+                Spacer(Modifier.height(56.dp))
             }
         }
     }
@@ -550,7 +554,8 @@ private fun shareUpiQrStandeePng(
     vpa: String,
     amountPaise: Long,
     note: String,
-    upiUri: String
+    upiUri: String,
+    onNoShareTarget: () -> Unit
 ) {
     val width = 900
     val height = 1160
@@ -656,5 +661,9 @@ private fun shareUpiQrStandeePng(
         putExtra(Intent.EXTRA_TEXT, shareText)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Share UPI QR"))
+    try {
+        context.startActivity(Intent.createChooser(intent, "Share UPI QR"))
+    } catch (_: ActivityNotFoundException) {
+        onNoShareTarget()
+    }
 }

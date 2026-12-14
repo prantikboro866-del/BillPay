@@ -349,6 +349,7 @@ private fun AuthenticatedBillPayApp(
                         heldBills = heldBills,
                         language = language,
                         onAddToCart = viewModel::addToCart,
+                        onUpdateCartQty = viewModel::updateCartQty,
                         onScanBarcode = { code -> viewModel.scanAndAddBarcode(code) },
                         onOpenCart = { navController.navigate(Routes.CART) },
                         onOpenHeldBills = { showHeldBillsSheet = true },
@@ -440,7 +441,24 @@ private fun AuthenticatedBillPayApp(
                         InvoiceSuccessScreen(
                             invoiceState = invoice,
                             storeProfile = storeProfile,
+                            customers = customers,
                             language = language,
+                            onSaveStoreVpa = { newVpa, onDone ->
+                                val current = storeProfile
+                                if (current != null) {
+                                    viewModel.saveStoreProfile(
+                                        storeName = current.storeName,
+                                        storeType = current.storeType,
+                                        phone = current.phone,
+                                        email = current.email,
+                                        address = current.address,
+                                        stateName = current.stateName,
+                                        gstin = current.gstin,
+                                        upiId = newVpa,
+                                        onDone = onDone
+                                    )
+                                }
+                            },
                             onStartNextBill = {
                                 navController.navigate(Routes.NEW_BILL) {
                                     popUpTo(Routes.DASHBOARD) { inclusive = false }

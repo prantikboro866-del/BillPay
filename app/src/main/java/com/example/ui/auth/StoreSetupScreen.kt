@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.AppLanguage
 import com.example.data.local.StoreProfileEntity
 import com.example.util.BilingualStrings
+import com.example.util.MoneyUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -220,11 +221,16 @@ fun StoreSetupScreen(
                 )
 
                 Spacer(Modifier.height(12.dp))
+                val isUpiMalformed = upiId.isNotBlank() && !MoneyUtils.isValidUpiVpa(upiId)
                 OutlinedTextField(
                     value = upiId,
-                    onValueChange = { upiId = it },
+                    onValueChange = { upiId = it.replace(" ", "") },
                     label = { Text(strings.upiId) },
                     placeholder = { Text("yourstore@okicici") },
+                    isError = isUpiMalformed,
+                    supportingText = if (isUpiMalformed) {
+                        { Text(strings.invalidVpaError) }
+                    } else null,
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()

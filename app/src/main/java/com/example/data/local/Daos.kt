@@ -34,8 +34,11 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE userId = :userId AND active = 1 AND stockQty <= lowStockThreshold ORDER BY stockQty ASC")
     fun observeLowStockProducts(userId: String): Flow<List<ProductEntity>>
 
-    @Query("SELECT * FROM products WHERE userId = :userId AND barcode = :barcode AND active = 1 LIMIT 1")
+    @Query("SELECT * FROM products WHERE userId = :userId AND barcode = :barcode AND active = 1 ORDER BY updatedAtEpochMs DESC LIMIT 1")
     suspend fun findByBarcode(userId: String, barcode: String): ProductEntity?
+
+    @Query("SELECT * FROM products WHERE userId = :userId AND active = 1 ORDER BY updatedAtEpochMs DESC")
+    suspend fun getActiveProductsList(userId: String): List<ProductEntity>
 
     @Query("SELECT * FROM products WHERE userId = :userId AND id = :id LIMIT 1")
     suspend fun getById(userId: String, id: String): ProductEntity?

@@ -207,4 +207,57 @@ object MoneyUtils {
         cal.set(java.util.Calendar.MILLISECOND, 0)
         return cal.timeInMillis
     }
+
+    /**
+     * Strips control chars, newlines, and surrounding whitespace from scanned/entered barcodes.
+     */
+    fun cleanBarcode(raw: String): String {
+        return raw
+            .replace("\r", "")
+            .replace("\n", "")
+            .filterNot { it.isISOControl() }
+            .trim()
+    }
+
+    /**
+     * Compares two barcodes flexibly:
+     * 1) Exact cleaned match (case-insensitive)
+     * 2) Compact match (ignoring spaces, hyphens, underscores)
+     * 3) Leading-zero equivalence for numeric EAN-13 / UPC-A codes (e.g., 12-digit UPC vs 0+12 EAN-13)
+     */
+    fun barcodesMatch(first: String, second: String): Boolean {
+        val a = cleanBarcode(first)
+        val b = cleanBarcode(second)
+        if (a.isEmpty() || b.isEmpty()) return false
+        if (a.equals(b, ignoreCase = true)) return true
+
+        val compactA = a.replace(" ", "").replace("-", "").replace("_", "")
+        val compactB = b.replace(" ", "").replace("-", "").replace("_", "")
+        if (compactA.equals(compactB, ignoreCase = true)) return true
+
+        if (compactA.all { it.isDigit() } && compactB.all { it.isDigit() }) {
+            val trimmedA = compactA.trimStart('0')
+            val trimmedB = compactB.trimStart('0')
+            if (trimmedA.length >= 6 && trimmedA == trimmedB) {
+                return true
+            }
+        }
+        return false
+    }
+
+    fun findMatchingProductByBarcode(
+        products: List<com.example.data.local.ProductEntity>,
+        scannedBarcode: String
+    ): com.example.data.local.ProductEntity? {
+        val cleaned = cleanBarcode(scannedBarcode)
+        if (cleaned.isEmpty()) return null
+
+        val active = products.filter { it.active && it.barcode.isNotBlank() }
+        // Priority 1: exact cleaned match
+        active.firstOrNull { cleanBarcode(it.barcode) == cleaned }?.let { return it }
+        // Priority 2: case-insensitive match
+        active.firstOrNull { cleanBarcode(it.barcode).equals(cleaned, ignoreCase = true) }?.let { return it }
+        // Priority 3: normalized / UPC-EAN leading-zero equivalence
+        return active.firstOrNull { barcodesMatch(it.barcode, cleaned) }
+    }
 }

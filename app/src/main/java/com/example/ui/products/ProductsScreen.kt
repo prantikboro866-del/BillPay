@@ -284,6 +284,7 @@ fun ProductsScreen(
     if (showEditor) {
         ProductEditorSheet(
             existing = editingProduct,
+            allProducts = products,
             language = language,
             onDismiss = { showEditor = false },
             onSave = { id, name, category, barcode, pricePaise, gst, stock, lowThreshold, unit, photo ->
@@ -414,6 +415,7 @@ private fun ProductRowCard(
 @Composable
 private fun ProductEditorSheet(
     existing: ProductEntity?,
+    allProducts: List<ProductEntity>,
     language: AppLanguage,
     onDismiss: () -> Unit,
     onSave: (
@@ -562,6 +564,14 @@ private fun ProductEditorSheet(
                 }
             }
 
+            val cleanedBarcode = MoneyUtils.cleanBarcode(barcode)
+            val duplicateProduct = remember(cleanedBarcode, allProducts, existing?.id) {
+                if (cleanedBarcode.isEmpty()) null
+                else allProducts.firstOrNull {
+                    it.id != existing?.id && MoneyUtils.barcodesMatch(it.barcode, cleanedBarcode)
+                }
+            }
+
             Spacer(Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -574,16 +584,28 @@ private fun ProductEditorSheet(
                     label = { Text(strings.barcode) },
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMonoFontFamily),
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("product_barcode_input")
                 )
                 Button(
                     onClick = { showBarcodeScanner = true },
-                    modifier = Modifier.height(54.dp)
+                    modifier = Modifier
+                        .height(54.dp)
+                        .testTag("product_scan_barcode_button")
                 ) {
                     Icon(Icons.Rounded.QrCodeScanner, contentDescription = strings.scanBarcode)
                     Spacer(Modifier.width(6.dp))
                     Text(strings.scanBarcode)
                 }
+            }
+            if (duplicateProduct != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Note: Barcode already assigned to \"${duplicateProduct.name}\"",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -664,7 +686,7 @@ private fun ProductEditorSheet(
                         existing?.id,
                         name,
                         category,
-                        barcode,
+                        MoneyUtils.cleanBarcode(barcode),
                         paise,
                         gstRate,
                         stockQty.toIntOrNull() ?: 0,

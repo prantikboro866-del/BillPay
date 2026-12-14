@@ -344,22 +344,29 @@ fun PaymentScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            val isCheckoutVpaValid = MoneyUtils.isValidUpiVpa(customUpiId)
                             OutlinedTextField(
                                 value = customUpiId,
-                                onValueChange = { customUpiId = it.trim() },
+                                onValueChange = { customUpiId = it.replace(" ", "") },
                                 label = { Text(strings.upiId) },
                                 placeholder = { Text("yourstore@upi") },
+                                isError = customUpiId.isNotBlank() && !isCheckoutVpaValid,
+                                supportingText = if (customUpiId.isNotBlank() && !isCheckoutVpaValid) {
+                                    { Text(strings.invalidVpaError) }
+                                } else null,
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("checkout_upi_vpa_input")
                             )
 
-                            val qrBitmap = remember(customUpiId, totalPaise, storeProfile?.storeName) {
-                                if (customUpiId.isNotBlank()) {
-                                    val uri = MoneyUtils.buildUpiUri(
+                            val qrBitmap = remember(customUpiId, totalPaise, storeProfile?.storeName, isCheckoutVpaValid) {
+                                if (isCheckoutVpaValid) {
+                                    val uri = MoneyUtils.buildCustomUpiUri(
                                         upiId = customUpiId,
-                                        storeName = storeProfile?.storeName ?: "BillPay Store",
+                                        payeeName = storeProfile?.storeName ?: "BillPay Store",
                                         amountPaise = totalPaise,
-                                        invoiceNumber = "BILL"
+                                        note = "Bill Payment"
                                     )
                                     MoneyUtils.generateQrBitmap(uri, 512)
                                 } else null
@@ -449,6 +456,7 @@ fun PaymentScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp)
+                                    .testTag("confirm_card_payment_button")
                             ) {
                                 Text(strings.confirmPayment, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }
@@ -473,6 +481,7 @@ fun PaymentScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
+                                    .testTag("udhar_select_customer_button")
                             ) {
                                 Icon(Icons.Rounded.PersonOutline, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
@@ -558,7 +567,9 @@ fun PaymentScreen(
                                         }) { Text("Fill") }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("split_cash_input")
                             )
                             OutlinedTextField(
                                 value = splitUpiStr,
@@ -573,7 +584,9 @@ fun PaymentScreen(
                                         }) { Text("Fill") }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("split_upi_input")
                             )
                             OutlinedTextField(
                                 value = splitCardStr,
@@ -588,7 +601,9 @@ fun PaymentScreen(
                                         }) { Text("Fill") }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("split_card_input")
                             )
                             OutlinedTextField(
                                 value = splitUdharStr,
@@ -603,7 +618,9 @@ fun PaymentScreen(
                                         }) { Text("Fill") }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("split_udhar_input")
                             )
 
                             if (udharP > 0L && cartState.selectedCustomer == null) {
@@ -637,6 +654,7 @@ fun PaymentScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(56.dp)
+                                    .testTag("confirm_split_payment_button")
                             ) {
                                 Text(strings.confirmPayment, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             }

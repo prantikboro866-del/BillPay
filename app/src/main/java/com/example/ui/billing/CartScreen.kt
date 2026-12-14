@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -83,7 +85,7 @@ fun CartScreen(
     val strings = BilingualStrings.of(language)
     BackHandler { onBack() }
 
-    var discountInput by remember(cartState.discountPaise) {
+    var discountInput by remember(cartState.resumedHeldBillId, cartState.lines.isEmpty()) {
         mutableStateOf(
             if (cartState.discountPaise > 0L) MoneyUtils.paiseToDecimalString(cartState.discountPaise) else ""
         )
@@ -475,6 +477,8 @@ fun CustomerPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -528,7 +532,7 @@ fun CustomerPickerSheet(
             }
 
             LazyColumn(
-                modifier = Modifier.height(220.dp),
+                modifier = Modifier.heightIn(max = 220.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 items(customers, key = { it.id }) { cust ->

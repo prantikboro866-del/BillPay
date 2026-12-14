@@ -99,8 +99,13 @@ class BillPayRepository(
         return bill to items
     }
 
-    suspend fun findProductByBarcode(userId: String, barcode: String): ProductEntity? =
-        productDao.findByBarcode(userId, barcode.trim())
+    suspend fun findProductByBarcode(userId: String, barcode: String): ProductEntity? {
+        val cleaned = MoneyUtils.cleanBarcode(barcode)
+        if (cleaned.isEmpty()) return null
+        productDao.findByBarcode(userId, cleaned)?.let { return it }
+        val activeProducts = productDao.getActiveProductsList(userId)
+        return MoneyUtils.findMatchingProductByBarcode(activeProducts, cleaned)
+    }
 
     suspend fun saveStoreProfile(
         userId: String,
@@ -157,7 +162,7 @@ class BillPayRepository(
             userId = userId,
             name = name.trim(),
             category = category.trim().ifEmpty { "General" },
-            barcode = barcode.trim(),
+            barcode = MoneyUtils.cleanBarcode(barcode),
             pricePaise = pricePaise.coerceAtLeast(100L),
             gstRatePercent = gstRatePercent,
             stockQty = stockQty.coerceAtLeast(0),

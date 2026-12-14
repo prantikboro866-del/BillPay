@@ -290,7 +290,7 @@ class BillPayViewModel(
             val existing = state.lines.find { it.product.id == product.id }
             val updatedLines = if (existing != null) {
                 state.lines.map {
-                    if (it.product.id == product.id) it.copy(quantity = it.quantity + 1) else it
+                    if (it.product.id == product.id) it.copy(product = product, quantity = it.quantity + 1) else it
                 }
             } else {
                 state.lines + CartLine(product = product, quantity = 1)
@@ -300,7 +300,11 @@ class BillPayViewModel(
     }
 
     suspend fun scanAndAddBarcode(barcode: String): ProductEntity? {
-        val product = repository.findProductByBarcode(userId, barcode) ?: return null
+        val cleaned = MoneyUtils.cleanBarcode(barcode)
+        if (cleaned.isEmpty()) return null
+        val product = repository.findProductByBarcode(userId, cleaned)
+            ?: MoneyUtils.findMatchingProductByBarcode(products.value, cleaned)
+            ?: return null
         addToCart(product)
         return product
     }

@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -51,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -103,7 +106,8 @@ fun ExpensesAndStockScreen(
                     if (selectedTab == 0) showAddExpenseDialog = true else showAddPurchaseDialog = true
                 },
                 containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
+                contentColor = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier.testTag("expenses_fab")
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = "Add entry")
             }
@@ -135,7 +139,7 @@ fun ExpensesAndStockScreen(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(expenses, key = { it.id }) { exp ->
@@ -178,7 +182,7 @@ fun ExpensesAndStockScreen(
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(stockPurchases, key = { it.id }) { pur ->
@@ -254,18 +258,24 @@ private fun AddExpenseDialog(
     var amountStr by remember { mutableStateOf("") }
     var paymentMode by remember { mutableStateOf("CASH") }
     var note by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(strings.addExpense) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
+                    onValueChange = { title = it; errorMsg = null },
                     label = { Text("${strings.expenseTitle} *") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("expense_title_input")
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Rent", "Utilities", "Staff", "Transport", "Packaging", "Other").forEach { cat ->
@@ -278,11 +288,13 @@ private fun AddExpenseDialog(
                 }
                 OutlinedTextField(
                     value = amountStr,
-                    onValueChange = { amountStr = it },
+                    onValueChange = { amountStr = it; errorMsg = null },
                     label = { Text("${strings.amountRs} *") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("expense_amount_input")
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("CASH", "UPI", "BANK").forEach { mode ->
@@ -300,15 +312,29 @@ private fun AddExpenseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (errorMsg != null) {
+                    Text(
+                        text = errorMsg!!,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val paise = MoneyUtils.parseRupeesToPaise(amountStr)
-                if (title.isNotBlank() && paise != null && paise > 0L) {
-                    onSave(title, category, paise, paymentMode, note)
-                }
-            }) {
+            Button(
+                onClick = {
+                    val paise = MoneyUtils.parseRupeesToPaise(amountStr)
+                    if (title.isBlank()) {
+                        errorMsg = "Enter an expense title"
+                    } else if (paise == null || paise <= 0L) {
+                        errorMsg = "Enter a valid positive amount"
+                    } else {
+                        onSave(title, category, paise, paymentMode, note)
+                    }
+                },
+                modifier = Modifier.testTag("save_expense_button")
+            ) {
                 Text(strings.save)
             }
         },
@@ -327,11 +353,14 @@ private fun AddStockPurchaseDialog(
     onSave: (ProductEntity, Int, Long, String, String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selectedProduct by remember(products) { mutableStateOf(products.firstOrNull()) }
+    var selectedProduct by remember(products) {
+        mutableStateOf(products.firstOrNull())
+    }
     var qtyStr by remember { mutableStateOf("10") }
     var costStr by remember { mutableStateOf("") }
     var supplier by remember { mutableStateOf("") }
     var paymentMode by remember { mutableStateOf("CASH") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -340,7 +369,10 @@ private fun AddStockPurchaseDialog(
             if (products.isEmpty()) {
                 Text("Add a product in the Items tab first before recording a stock purchase.")
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     ExposedDropdownMenuBox(
                         expanded = expanded,
                         onExpandedChange = { expanded = !expanded }
@@ -361,7 +393,7 @@ private fun AddStockPurchaseDialog(
                         ) {
                             products.forEach { prod ->
                                 DropdownMenuItem(
-                                    text = { Text("${prod.name} (Stock: ${prod.stockQty})") },
+                                    text = { Text("${prod.name} (Stock: ${prod.stockQty} ${prod.unit})") },
                                     onClick = {
                                         selectedProduct = prod
                                         expanded = false
@@ -374,15 +406,17 @@ private fun AddStockPurchaseDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = qtyStr,
-                            onValueChange = { qtyStr = it.filter { ch -> ch.isDigit() } },
-                            label = { Text(strings.quantityAdded) },
+                            onValueChange = { qtyStr = it.filter { ch -> ch.isDigit() }; errorMsg = null },
+                            label = { Text("${strings.quantityAdded} (${selectedProduct?.unit ?: ""})") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("stock_qty_input")
                         )
                         OutlinedTextField(
                             value = costStr,
-                            onValueChange = { costStr = it },
+                            onValueChange = { costStr = it; errorMsg = null },
                             label = { Text(strings.purchaseCostRs) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
@@ -405,18 +439,30 @@ private fun AddStockPurchaseDialog(
                             )
                         }
                     }
+                    if (errorMsg != null) {
+                        Text(
+                            text = errorMsg!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
             Button(
-                enabled = selectedProduct != null && (qtyStr.toIntOrNull() ?: 0) > 0,
+                enabled = selectedProduct != null,
                 onClick = {
                     val prod = selectedProduct ?: return@Button
-                    val qty = qtyStr.toIntOrNull() ?: return@Button
+                    val qty = qtyStr.toIntOrNull()
+                    if (qty == null || qty <= 0) {
+                        errorMsg = "Enter quantity greater than 0"
+                        return@Button
+                    }
                     val cost = MoneyUtils.parseRupeesToPaise(costStr) ?: 0L
                     onSave(prod, qty, cost, supplier, paymentMode)
-                }
+                },
+                modifier = Modifier.testTag("save_stock_purchase_button")
             ) {
                 Text(strings.save)
             }

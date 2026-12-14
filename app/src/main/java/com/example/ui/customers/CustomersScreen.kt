@@ -16,13 +16,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
@@ -35,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -247,7 +251,8 @@ fun CustomersScreen(
     }
 
     if (showAddDialog) {
-        AddCustomerDialog(
+        CustomerEditorDialog(
+            existing = null,
             strings = strings,
             onDismiss = { showAddDialog = false },
             onSave = { name, phone, notes ->
@@ -266,6 +271,9 @@ fun CustomersScreen(
             storeName = storeName,
             strings = strings,
             ledgerFlow = observeLedger(activeCustomer.id),
+            onEditCustomer = { name, phone, notes ->
+                onSaveCustomer(activeCustomer.id, name, phone, notes)
+            },
             onRecordRepayment = { amountPaise, mode, note ->
                 onRecordRepayment(activeCustomer.id, amountPaise, mode, note)
             },
@@ -275,20 +283,24 @@ fun CustomersScreen(
 }
 
 @Composable
-private fun AddCustomerDialog(
+private fun CustomerEditorDialog(
+    existing: CustomerEntity?,
     strings: com.example.util.AppStrings,
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit
 ) {
-    var name by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var name by remember(existing) { mutableStateOf(existing?.name ?: "") }
+    var phone by remember(existing) { mutableStateOf(existing?.phone ?: "") }
+    var notes by remember(existing) { mutableStateOf(existing?.notes ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(strings.addCustomer) },
+        title = { Text(if (existing == null) strings.addCustomer else existing.name) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -334,6 +346,7 @@ private fun CustomerLedgerSheet(
     storeName: String,
     strings: com.example.util.AppStrings,
     ledgerFlow: Flow<List<UdharEntryEntity>>,
+    onEditCustomer: (String, String, String) -> Unit,
     onRecordRepayment: (Long, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -341,6 +354,7 @@ private fun CustomerLedgerSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val entries by ledgerFlow.collectAsStateWithLifecycle(initialValue = emptyList())
     var showRepayDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -355,10 +369,19 @@ private fun CustomerLedgerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(customer.name, style = MaterialTheme.typography.headlineMedium)
-                    if (customer.phone.isNotBlank()) {
-                        Text(customer.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(customer.name, style = MaterialTheme.typography.headlineMedium)
+                        if (customer.phone.isNotBlank()) {
+                            Text(customer.phone, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    IconButton(onClick = { showEditDialog = true }) {
+                        Icon(
+                            Icons.Rounded.Edit,
+                            contentDescription = "Edit customer",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -467,15 +490,19 @@ private fun CustomerLedgerSheet(
         var amountStr by remember { mutableStateOf(MoneyUtils.paiseToDecimalString(customer.udharBalancePaise)) }
         var mode by remember { mutableStateOf("CASH") }
         var note by remember { mutableStateOf("") }
+        var errorMsg by remember { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { showRepayDialog = false },
             title = { Text(strings.receivePayment) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     OutlinedTextField(
                         value = amountStr,
-                        onValueChange = { amountStr = it },
+                        onValueChange = { amountStr = it; errorMsg = null },
                         label = { Text(strings.amountRs) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
@@ -497,6 +524,13 @@ private fun CustomerLedgerSheet(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (errorMsg != null) {
+                        Text(
+                            text = errorMsg!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -505,6 +539,8 @@ private fun CustomerLedgerSheet(
                     if (paise != null && paise > 0L) {
                         onRecordRepayment(paise.coerceAtMost(customer.udharBalancePaise), mode, note)
                         showRepayDialog = false
+                    } else {
+                        errorMsg = "Enter a valid positive amount"
                     }
                 }) {
                     Text(strings.save)
@@ -512,6 +548,18 @@ private fun CustomerLedgerSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showRepayDialog = false }) { Text(strings.cancel) }
+            }
+        )
+    }
+
+    if (showEditDialog) {
+        CustomerEditorDialog(
+            existing = customer,
+            strings = strings,
+            onDismiss = { showEditDialog = false },
+            onSave = { name, phone, notes ->
+                onEditCustomer(name, phone, notes)
+                showEditDialog = false
             }
         )
     }

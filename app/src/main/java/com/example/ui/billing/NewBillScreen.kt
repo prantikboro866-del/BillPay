@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Inventory2
@@ -61,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -85,6 +88,7 @@ fun NewBillScreen(
     heldBills: List<HeldBillEntity>,
     language: AppLanguage,
     onAddToCart: (ProductEntity) -> Unit,
+    onUpdateCartQty: (productId: String, delta: Int) -> Unit = { _, _ -> },
     onScanBarcode: suspend (String) -> ProductEntity?,
     onOpenCart: () -> Unit,
     onOpenHeldBills: () -> Unit,
@@ -96,6 +100,8 @@ fun NewBillScreen(
     var selectedCategory by remember { mutableStateOf("ALL") }
     var showScanner by remember { mutableStateOf(false) }
     var scanStatus by remember { mutableStateOf<String?>(null) }
+    var scanIsError by remember { mutableStateOf(false) }
+    var lastScannedProductId by remember { mutableStateOf<String?>(null) }
 
     val categories = remember(products) {
         products.map { it.category }.distinct().sorted()
@@ -176,6 +182,20 @@ fun NewBillScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = { Text(strings.searchItemsOrBarcode) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            val trimmed = MoneyUtils.cleanBarcode(searchQuery)
+                            if (trimmed.isNotEmpty()) {
+                                scope.launch {
+                                    val found = onScanBarcode(trimmed)
+                                    if (found != null) {
+                                        searchQuery = ""
+                                    }
+                                }
+                            }
+                        }
+                    ),
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -328,13 +348,28 @@ fun NewBillScreen(
             continuousMode = true,
             hintText = strings.continuousScanHint,
             lastStatusMessage = scanStatus,
+            lastStatusIsError = scanIsError,
+            cartLines = cartState.lines,
+            cartCount = cartState.itemCount,
+            cartTotalPaise = cartState.grandTotalPaise,
+            lastAddedProductId = lastScannedProductId,
+            onUpdateCartQty = onUpdateCartQty,
+            onViewCart = {
+                showScanner = false
+                onOpenCart()
+            },
             onBarcodeDetected = { code ->
                 scope.launch {
                     val found = onScanBarcode(code)
-                    scanStatus = if (found != null) {
-                        "Added: ${found.name} (${MoneyUtils.formatPaise(found.pricePaise)})"
+                    if (found != null) {
+                        lastScannedProductId = found.id
+                        val newQty = (cartQtyByProductId[found.id] ?: 0) + 1
+                        val stockSuffix = if (found.stockQty <= 0) " • 0 in stock" else ""
+                        scanIsError = false
+                        scanStatus = "Added: ${found.name} (×$newQty) • ${MoneyUtils.formatPaise(found.pricePaise)}$stockSuffix"
                     } else {
-                        "No item found for barcode $code"
+                        scanIsError = true
+                        scanStatus = "No product found for barcode \"$code\""
                     }
                 }
             },

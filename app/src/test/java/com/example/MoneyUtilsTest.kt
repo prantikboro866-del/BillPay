@@ -1,8 +1,11 @@
 package com.example
 
+import com.example.data.local.ProductEntity
 import com.example.util.MoneyUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -64,5 +67,51 @@ class MoneyUtilsTest {
         assertFalse(MoneyUtils.isValidUpiVpa("ramkirana"))
         assertFalse(MoneyUtils.isValidUpiVpa("@upi"))
         assertFalse(MoneyUtils.isValidUpiVpa("bad vpa@upi"))
+    }
+
+    @Test
+    fun barcodeMatchingHandlesWhitespaceCaseAndUpcEanLeadingZero() {
+        assertEquals("890123456789", MoneyUtils.cleanBarcode("  890123456789\r\n "))
+        assertTrue(MoneyUtils.barcodesMatch("890123456789", "0890123456789"))
+        assertTrue(MoneyUtils.barcodesMatch("ab-1234", "AB 1234"))
+        assertFalse(MoneyUtils.barcodesMatch("890123", ""))
+
+        val catalog = listOf(
+            ProductEntity(
+                id = "p1",
+                userId = "u1",
+                name = "Parle-G Gold",
+                category = "Snacks",
+                barcode = "890171912543",
+                pricePaise = 1000L,
+                gstRatePercent = 5,
+                stockQty = 20,
+                lowStockThreshold = 5,
+                unit = "pack",
+                photoUri = null,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L
+            ),
+            ProductEntity(
+                id = "p_inactive",
+                userId = "u1",
+                name = "Archived Item",
+                category = "Snacks",
+                barcode = "99999999",
+                pricePaise = 500L,
+                gstRatePercent = 0,
+                stockQty = 5,
+                lowStockThreshold = 1,
+                unit = "pcs",
+                photoUri = null,
+                active = false,
+                createdAtEpochMs = 1L,
+                updatedAtEpochMs = 1L
+            )
+        )
+
+        assertEquals("p1", MoneyUtils.findMatchingProductByBarcode(catalog, "0890171912543\n")?.id)
+        assertNotNull(MoneyUtils.findMatchingProductByBarcode(catalog, "890-1719-12543"))
+        assertNull(MoneyUtils.findMatchingProductByBarcode(catalog, "99999999"))
     }
 }
